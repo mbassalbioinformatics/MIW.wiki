@@ -140,60 +140,56 @@ ggplot(mesa_structural_metrics, aes(x = log2_width, y = log10_cpg_count, color =
   )
 ```
 
-## Figure 1j: Global Mesa Structural Heatmaps
+## Figure 1j: Physical Width Distribution of Mesas (Violin Profiling)
 
-To demonstrate that the "high-low-high" spatial signature is a highly conserved, genome-wide architectural feature rather than a locus-specific artifact, we generated global methylation heatmaps across all identified Mesa coordinates.
+To demonstrate the highly conserved physical architecture of Methylation Mesas across diverse biological models, we generated density distributions of Mesa base-pair widths. This confirms that functional Mesas are structurally constrained to narrow, nucleosome-scale footprints rather than spanning kilobase-scale regions like traditional CpG Islands.
 
-### 1. Matrix Generation
-The localized methylation values for each validated Mesa were binned across a standardized ±1.5kb window and compiled into a master matrix.
+### 1. Metric Extraction
+The precise start and end coordinates of validated Mesas were parsed, and their absolute widths were calculated and log2-transformed to normalize the genomic distribution.
 
 ```R
 # [Data Wrangling Abstracted]
-# The function below takes the validated Mesa coordinates and the base-resolution 
-# bedgraphs, mapping the continuous methylation percentages into a discrete 
-# numeric matrix (Rows = Individual Mesas, Columns = Spatial Bins).
-# NA values arising from unmappable genomic dark-zones are imputed or removed.
+# The function below iterates through the validated Mesa databases across all 24 models.
+# It extracts the base-pair width (end - start) for each Mesa, filters for robust 
+# demethylation variance (e.g., < -0.1), and compiles a master dataframe for density plotting.
 
-heatmap_matrix <- generate_mesa_matrix(mesa_coordinates, wgbs_bedgraphs)
+mesa_width_metrics <- extract_mesa_widths(mesa_coordinates, validation_threshold = -0.1)
 ```
 
-### 2. Plotting (pheatmap)
+### 2. Plotting (ggplot2)
 
-We utilized the pheatmap package to visualize the spatial methylation gradients. The columns (spatial bins) are strictly locked to preserve the upstream-to-downstream physical architecture, while the rows (individual Mesas) undergo unsupervised hierarchical clustering to reveal distinct epigenetic depth profiles.
+We utilized ggplot2 to generate high-density violin plots overlaid with boxplots. Crucially, we mapped vertical reference lines to established biophysical nucleosome metrics to visually anchor the Mesa sizes to physical chromatin structures.
 
 ```R
-library(pheatmap)
-library(RColorBrewer)
+library(ggplot2)
+library(viridis)
+library(hrbrthemes)
 
-# Define custom diverging color palette for high contrast visualization 
-# (Deep Blue -> Yellow/Orange -> Dark Red)
-heatmap_colors <- colorRampPalette(c("#3b4194", "#ffcc80", "#bd2031"))(1400)
-
-# Generate Publication Heatmap
-pheatmap(
-  mat = heatmap_matrix,
-  color = heatmap_colors,
+# Generate Publication Violin Plot
+ggplot(mesa_width_metrics, aes(x = log2_width, y = Sample, fill = Sample)) + 
   
-  # Crucial: Prevent column clustering to maintain the physical 5' to 3' spatial orientation
-  cluster_cols = FALSE, 
+  # Density violin overlaid with a narrow boxplot for median/quartile tracking
+  geom_violin(alpha = 0.8, color = "black") + 
+  geom_boxplot(width = 0.2, color = "black", alpha = 0.5) +
   
-  # Allow row clustering to group Mesas by absolute methylation depth
-  cluster_rows = TRUE, 
+  # Biophysical Reference Lines: 
+  # log2(47)   ~ Core transcription factor footprint
+  # log2(147)  ~ Single nucleosome wrap
+  # log2(294)  ~ Di-nucleosome buffering
+  geom_vline(xintercept = log2(47), linetype = "dashed", color = "#d1495b", linewidth = 1.75) +
+  geom_vline(xintercept = log2(147), linetype = "dashed", color = "#edae49", linewidth = 1.75) +
+  geom_vline(xintercept = log2(294), linetype = "dashed", color = "#00798c", linewidth = 1.75) +
   
-  # Formatting for publication aesthetics
-  show_rownames = FALSE,
-  show_colnames = FALSE,
-  border_color = NA,          # Removes grid lines for smooth gradient rendering
-  treeheight_row = 0,         # Hides the dendrogram to save panel space
+  theme_ipsum() +
+  labs(title = "Physical Width Distribution of Methylation Mesas",
+       x = "Log2 (Mesa Width in bp)",
+       y = "Experimental Model") +
   
-  main = "Global Spatial Profile of Methylation Mesas",
-  legend = TRUE,
-  
-  # Output high-resolution PDF directly
-  filename = "Fig1j_Global_Mesa_Heatmap.pdf",
-  width = 6,
-  height = 8
-)
+  theme(
+    axis.text.y = element_blank(), # Hide redundant Y-text if legend is used
+    axis.title.y = element_blank(),
+    legend.position = "right"
+  )
 ```
 
 ## Supplemental Figure 1: Common Language Effect Size (CLES) Analysis
