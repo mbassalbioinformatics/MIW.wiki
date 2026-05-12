@@ -1,6 +1,6 @@
 # Phase 2: Mesa Identification Logic
 
-The core of the MIW pipeline is the identification of the structurally distinct "high-low-high" demethylation signature. To support academic reproducibility while maintaining the proprietary algorithms developed for our platform, the foundational data structures, multi-omic annotations, and parameters required to identify a Methylation Mesa (MM) are provided below.
+The core of the MIW pipeline is the identification of the structurally distinct "high-low-high" demethylation signature. To support academic reproducibility while maintaining the proprietary algorithms developed for our platform, the foundational data structures, multi-omic annotations, and spatial parameters required to identify a Methylation Mesa (MM) are provided below.
 
 ## Pipeline Initialization & Annotation Setup
 
@@ -17,7 +17,7 @@ options(scipen = 99999)
 defiant_dmr_input <- "<path_to_defiant_output>"
 metilene_dmr_input <- "<path_to_metilene_output>"
 
-# Load naive and treated bedgraphs
+# Load NAIVE and TREAT bedgraphs
 treated_meth_calls <- read_delim( "<path_to_treated>_CpG.meth.DefiantFormat3.sorted.bedgraph", "\t", 
                                   escape_double = FALSE, 
                                   col_names = c("chr", "start", "end", "methylation_percent"), 
@@ -31,8 +31,8 @@ naive_meth_calls <- read_delim( "<path_to_naive>_CpG.meth.DefiantFormat3.sorted.
 metilene_original_output <- read_delim( metilene_dmr_input, 
                                        "\t", escape_double = FALSE, trim_ws = TRUE) %>%
                                 as.data.frame()
-colnames(metilene_original_output) <- c("chr", "start", "end", "q_value", "mean_diff_DAC-WT_Met",
-                                         "numCpGs", "pMWU", "p2D-KS", "mean_DAC_Met", "mean_WT_Met")
+colnames(metilene_original_output) <- c("chr", "start", "end", "q_value", "mean_diff_TREAT-NAIVE_Met",
+                                         "numCpGs", "pMWU", "p2D-KS", "mean_TREAT_Met", "mean_NAIVE_Met")
 
 # Make unique ID column for this dataset as its the reference
 metilene_original_output$uniqueID <- paste0( metilene_original_output$chr, ":", metilene_original_output$start, "-", metilene_original_output$end )
@@ -43,34 +43,34 @@ defiant_original_output <- read.delim( defiant_dmr_input,
                                       row.names=NULL, quote="") %>%
                             as.data.frame()
 colnames(defiant_original_output) <- c("chr", "start", "end", "numCpGs", "nimDiffMethCpGs", 
-                                       "mean_diff_DAC-WT_Def", "mean_WT_Def", "mean_DAC_Def")
+                                       "mean_diff_TREAT-NAIVE_Def", "mean_NAIVE_Def", "mean_TREAT_Def")
 
 # Standardize differential methylation formats
-defiant_original_output$`mean_diff_DAC-WT_Def` <- defiant_original_output$`mean_diff_DAC-WT_Def` / 100
-defiant_original_output$mean_Naive_Def <- str_replace( defiant_original_output$mean_WT_Def, "\\[", "") %>%
+defiant_original_output$`mean_diff_TREAT-NAIVE_Def` <- defiant_original_output$`mean_diff_TREAT-NAIVE_Def` / 100
+defiant_original_output$mean_NAIVE_Def <- str_replace( defiant_original_output$mean_NAIVE_Def, "\\[", "") %>%
                                         str_replace( ., "\\]", "") %>%
                                         as.double()
-defiant_original_output$mean_WT_Def <- defiant_original_output$mean_WT_Def / 100
-## [Identical standardizations applied for treated columns]
+defiant_original_output$mean_NAIVE_Def <- defiant_original_output$mean_NAIVE_Def / 100
+## [Identical standardizations applied for TREAT columns]
 
 # Construct GenomicRanges for overlap mapping
 metilene_granges <- GRanges( seqnames = metilene_original_output$chr,
                              ranges = paste0( metilene_original_output$start, "-", metilene_original_output$end),
-                             score = metilene_original_output$`mean_diff_DAC-WT_Met`,
+                             score = metilene_original_output$`mean_diff_TREAT-NAIVE_Met`,
                              uniqueID = metilene_original_output$uniqueID)
 
 defiant_granges <- GRanges( seqnames = defiant_original_output$chr,
                             ranges = paste0( defiant_original_output$start, "-", defiant_original_output$end),
-                            score = defiant_original_output$`mean_diff_DAC-WT_Def`,
-                            mean_WT = defiant_original_output$mean_WT_Def,
-                            mean_DAC = defiant_original_output$mean_DAC_Def)
+                            score = defiant_original_output$`mean_diff_TREAT-NAIVE_Def`,
+                            mean_NAIVE = defiant_original_output$mean_NAIVE_Def,
+                            mean_TREAT = defiant_original_output$mean_TREAT_Def)
 
 # Isolate dual-caller consensus regions
 overlapping_ranges <- findOverlapPairs( metilene_granges, defiant_granges, type = "any")
 overlapping_ranges_subset <- data.frame( uniqueID = overlapping_ranges@first$uniqueID, 
-                                         'mean_diff_DAC-WT_Def' = as.double( overlapping_ranges@second$score ), 
-                                         mean_DAC_Def = as.double( overlapping_ranges@second$mean_DAC ), 
-                                         mean_WT_Def = as.double( overlapping_ranges@second$mean_WT) )
+                                         'mean_diff_TREAT-NAIVE_Def' = as.double( overlapping_ranges@second$score ), 
+                                         mean_TREAT_Def = as.double( overlapping_ranges@second$mean_TREAT ), 
+                                         mean_NAIVE_Def = as.double( overlapping_ranges@second$mean_NAIVE) )
 
 dmr_merged_data <- metilene_original_output
 
@@ -79,9 +79,9 @@ system.time( dmr_defiant_merge <- mclapply( dmr_merged_data$uniqueID, merge_dmr_
                                                overlapping_ranges = overlapping_ranges_subset,
                                                mc.cores = 31) %>% unlist() )
 
-dmr_merged_data$mean_diff_Treat.Naive_Def <- sapply( str_split( dmr_defiant_merge, ";"), "[[", 1)
-dmr_merged_data$mean_Treat_Def <- sapply( str_split( dmr_defiant_merge, ";"), "[[", 2)
-dmr_merged_data$mean_Naive_Def <- sapply( str_split( dmr_defiant_merge, ";"), "[[", 3)
+dmr_merged_data$mean_diff_TREAT.NAIVE_Def <- sapply( str_split( dmr_defiant_merge, ";"), "[[", 1)
+dmr_merged_data$mean_TREAT_Def <- sapply( str_split( dmr_defiant_merge, ";"), "[[", 2)
+dmr_merged_data$mean_NAIVE_Def <- sapply( str_split( dmr_defiant_merge, ";"), "[[", 3)
 dmr_merged_data[ dmr_merged_data == "NA" ] <- NA
 
 ##################################################################
@@ -158,7 +158,7 @@ split_env <- new.env()
 split_env$meth_data <- split( naive_meth_calls, naive_meth_calls$chr )
 
 # Execute highly-parallelized boundary calculations (~7-12hrs computational runtime)
-system.time( dmr_merged_data$result <- mclapply( paste0( dmr_merged_data$uniqueID, ":", dmr_merged_data$mean_WT_Met), 
+system.time( dmr_merged_data$result <- mclapply( paste0( dmr_merged_data$uniqueID, ":", dmr_merged_data$mean_NAIVE_Met), 
                                                   smile_boundries_avg_meth_numCpGs_customLimit_env, 
                                                   meth_data_to_split_env = split_env, 
                                                   boundry_limit = 147,
@@ -171,4 +171,4 @@ dmr_merged_data$naive_147bp_boundries_numCpGs <- sapply( str_split( dmr_merged_d
 dmr_merged_data$naive_147bp_boundries_meth <- sapply( str_split( dmr_merged_data$result, "~"), "[[", 1)
 dmr_merged_data <- dmr_merged_data[ , !colnames(dmr_merged_data) == "result" ]
 
-### REPEAT KINETIC EVALUATION FOR TREATED STATE
+### REPEAT KINETIC EVALUATION FOR TREAT STATE
