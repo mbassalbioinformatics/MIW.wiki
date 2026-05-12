@@ -1,6 +1,5 @@
 Below are key code snippets used in generating the figures presented in our manuscript. Some code is required to be written by the reader to manage the data wrangling, depending on the format of their own dataset.
 
-############################################################################################
 # Figure 1
 
 ## Figure 1c-d: High-Resolution Spatial Methylation Profiling
