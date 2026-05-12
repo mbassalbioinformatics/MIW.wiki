@@ -11,7 +11,7 @@ Mesa coordinates were cross-referenced against standard genomic features, resolv
 
 ```R
 # [Data Wrangling Abstracted]
-# Because a single Mesa can span multiple genomic features, our proprietary module 
+# Because a single Mesa can span multiple genomic features, our module 
 # resolves overlapping annotations using a strict biological hierarchy.
 # The output maps each Mesa to a specific functional destination (e.g., Group 1, Group 2).
 # The matrix is subsequently transformed into a 'long' format (via tidyverse::gather) 
@@ -66,7 +66,7 @@ Validated Mesa coordinates and reference CGIs were mapped across scaled genomic 
 
 ```R
 # [Data Wrangling Abstracted]
-# The proprietary spatial mapping module standardizes all gene bodies to a uniform 
+# The spatial mapping module standardizes all gene bodies to a uniform 
 # length (e.g., 150 bins) and maps flanking regions (-5kb to +5kb) relative to the TSS/TTS.
 # The output is a high-resolution frequency matrix (Rows = Genes, Columns = Spatial Bins)
 # representing the localization probability of Mesas vs. CGIs.
